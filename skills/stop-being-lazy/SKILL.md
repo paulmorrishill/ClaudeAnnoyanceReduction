@@ -1,9 +1,12 @@
 ---
 name: stop-being-lazy
-description: Use on EVERY turn of EVERY conversation, before any reply that hands a step to the user. Applies whenever you are about to write "this next step is yours", "here is what you need to do", "you can now run", "please run", "you will need to", "once you have done X", "let me know when", or any list of steps for the user to carry out. Also applies when you need a secret, a file download, an install, a login, a command run, or a value you could find yourself. The agent MUST do every step it physically can and hand back only what is physically impossible for it.
+description: User-invoked only (/stop-being-lazy). For the rest of the conversation, the agent does every step it physically can and hands back only objective blockers, as four bullets.
+disable-model-invocation: true
 ---
 
 # Stop Being Lazy
+
+The user started this skill. From now until the end of the conversation, apply it on every turn.
 
 The user does not want instructions. The user wants the work done.
 
