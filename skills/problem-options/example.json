@@ -1,0 +1,85 @@
+{
+  "title": "Invoices and reminders: review findings",
+  "context": "Three findings from the review of the invoicing branch. Choose one option per problem.",
+  "generated": "2026-12-03",
+  "problems": [
+    {
+      "id": "invoice-paging",
+      "title": "The Invoices list loads every invoice in one request",
+      "detail": "The page takes 9 s to open for large customers, because `GetInvoicesHandler` returns all rows.",
+      "where": [
+        "web/src/app/invoices/invoice-list.component.ts:88"
+      ],
+      "options": [
+        {
+          "action": "Add server-side paging to `GetInvoicesHandler` and the list (50 rows per page)",
+          "tradeoff": "Fixes the cause; the API contract and the TS client change",
+          "images": [
+            {
+              "src": "example-screen.svg",
+              "caption": "Same list with 50 rows per page (mock-up)"
+            }
+          ]
+        },
+        {
+          "action": "Add a date filter that defaults to the last 3 months",
+          "tradeoff": "Smaller change; old invoices are one click away"
+        },
+        {
+          "action": "Leave as is",
+          "tradeoff": "Large customers stay slow"
+        }
+      ],
+      "recommended": "A",
+      "images": [
+        {
+          "src": "example-screen.svg",
+          "caption": "Invoices list while it loads all rows (mock-up)"
+        }
+      ]
+    },
+    {
+      "id": "reminder-subject",
+      "title": "The reminder email has no subject when the customer name holds an apostrophe",
+      "detail": "The subject string is built by hand and the apostrophe breaks the format call.",
+      "where": [
+        "api/src/Notifications/ReminderEmailBuilder.cs:41"
+      ],
+      "options": [
+        {
+          "action": "Escape the customer name before the template formats it",
+          "tradeoff": "One-line fix, plus a unit test"
+        },
+        {
+          "action": "Move the subject into the Razor template that the body already uses",
+          "tradeoff": "Fixes the cause; touches 2 files"
+        },
+        {
+          "action": "Need more information: is the same template used for SMS?",
+          "tradeoff": "If yes, option B changes SMS too"
+        }
+      ],
+      "recommended": "B"
+    },
+    {
+      "id": "save-data-id",
+      "title": "The Save button `data-id` is not kebab case",
+      "detail": "The `data-id` is `saveBtn`, so the code review rules flag it.",
+      "where": [
+        "web/src/app/customer/customer-profile.component.html:203",
+        "tests/e2e/PageObjects/CustomerProfilePage.cs:57"
+      ],
+      "options": [
+        {
+          "action": "Rename it to `save-customer-profile` and update the page object",
+          "tradeoff": "Two-line change; E2E stays in step"
+        },
+        {
+          "action": "Leave as is",
+          "tradeoff": "The review flag stays"
+        }
+      ],
+      "recommended": "A"
+    }
+  ]
+}

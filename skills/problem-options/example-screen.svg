@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="Segoe UI, sans-serif">
+  <rect width="640" height="300" fill="#f4f5f7"/>
+  <rect x="0" y="0" width="640" height="44" fill="#1d2433"/>
+  <text x="20" y="28" fill="#fff" font-size="16" font-weight="600">Invoices</text>
+  <rect x="20" y="62" width="600" height="34" fill="#fff" stroke="#dde1e8"/>
+  <text x="32" y="84" font-size="13" fill="#5d6677">Invoice no.      Customer        Date          Total</text>
+  <g font-size="13" fill="#1d2433">
+    <rect x="20" y="96" width="600" height="30" fill="#fff" stroke="#dde1e8"/>
+    <text x="32" y="116">INV-10021       Customer A    01/11/2026    £412.00</text>
+    <rect x="20" y="126" width="600" height="30" fill="#fff" stroke="#dde1e8"/>
+    <text x="32" y="146">INV-10022       Customer B    01/11/2026    £388.50</text>
+    <rect x="20" y="156" width="600" height="30" fill="#fff" stroke="#dde1e8"/>
+    <text x="32" y="176">INV-10023       Customer C    01/11/2026    £505.25</text>
+  </g>
+  <circle cx="320" cy="236" r="16" fill="none" stroke="#2f6fdf" stroke-width="4" stroke-dasharray="60 40"/>
+  <text x="320" y="282" text-anchor="middle" font-size="13" fill="#5d6677">Loading 4,812 invoices… 9.2 s</text>
+</svg>
