@@ -181,7 +181,7 @@ if ($errors.Count -gt 0) {
 
 # Re-serialise compactly and make it safe inside a <script> element.
 $safe = ($data | ConvertTo-Json -Depth 20 -Compress)
-$safe = $safe.Replace('</', '<\/').Replace('<!--', '<\!--')
+$safe = $safe.Replace('</', '<\/').Replace('<0021--', '<\!--')
 
 # Build the page as plain HTML. The page then reads correctly with scripts
 # off (a static preview, an email client); the template script only adds
