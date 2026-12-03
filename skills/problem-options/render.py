@@ -69,7 +69,15 @@ def slug(value):
 
 
 def option_letter(option, index):
-    return text(option.get("letter")).upper() or chr(65 + index)
+    """Letters by order: A to Z, then AA, AB and so on. There is no limit."""
+    name = text(option.get("letter")).upper()
+    if name:
+        return name
+    k = index + 1
+    while k > 0:
+        k, rest = divmod(k - 1, 26)
+        name = chr(65 + rest) + name
+    return name
 
 
 def check_shape(data):
@@ -86,8 +94,8 @@ def check_shape(data):
         if not p.get("title"):
             errors.append(f'Problem {n}: "title" is missing.')
         options = as_list(p.get("options"))
-        if not 2 <= len(options) <= 4:
-            errors.append(f"Problem {n}: needs 2 to 4 options, has {len(options)}.")
+        if not options:
+            errors.append(f'Problem {n}: "options" is missing or empty.')
         letters = []
         for i, o in enumerate(options):
             if not isinstance(o, dict):

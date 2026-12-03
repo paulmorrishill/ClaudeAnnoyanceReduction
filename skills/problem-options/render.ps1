@@ -40,6 +40,16 @@ try {
     throw "The JSON file '$jsonPath' does not parse: $($_.Exception.Message)"
 }
 
+# Option letters by order: A to Z, then AA, AB and so on. There is no limit.
+function Get-OptionLetter($Option, [int]$Index) {
+    if ($Option.letter) { return "$($Option.letter)".ToUpper() }
+    $name = ''
+    for ($k = $Index + 1; $k -gt 0; $k = [int][Math]::Floor(($k - 1) / 26)) {
+        $name = [string][char](65 + ($k - 1) % 26) + $name
+    }
+    return $name
+}
+
 # Check the shape so a bad file fails here, not as a blank page.
 $errors = New-Object System.Collections.Generic.List[string]
 if (-not $data.problems -or @($data.problems).Count -eq 0) {
@@ -49,15 +59,15 @@ $n = 0
 foreach ($p in @($data.problems)) {
     $n++
     if (-not $p.title) { $errors.Add("Problem ${n}: ""title"" is missing.") }
-    $options = @($p.options)
-    if ($options.Count -lt 2 -or $options.Count -gt 4) {
-        $errors.Add("Problem ${n}: needs 2 to 4 options, has $($options.Count).")
+    $options = @($p.options | Where-Object { $null -ne $_ })
+    if ($options.Count -eq 0) {
+        $errors.Add("Problem ${n}: ""options"" is missing or empty.")
     }
     $letters = @()
     for ($i = 0; $i -lt $options.Count; $i++) {
         $o = $options[$i]
         if (-not $o.action) { $errors.Add("Problem ${n}, option $($i + 1): ""action"" is missing.") }
-        $letter = if ($o.letter) { "$($o.letter)".ToUpper() } else { [string][char](65 + $i) }
+        $letter = Get-OptionLetter $o $i
         $letters += $letter
     }
     if ($p.recommended -and ($letters -notcontains "$($p.recommended)".ToUpper())) {
@@ -248,7 +258,7 @@ for ($pi = 0; $pi -lt $problemList.Count; $pi++) {
     $options = @($p.options)
     for ($oi = 0; $oi -lt $options.Count; $oi++) {
         $o = $options[$oi]
-        $letter = if ($o.letter) { "$($o.letter)".ToUpper() } else { [string][char](65 + $oi) }
+        $letter = Get-OptionLetter $o $oi
         $cls = if ($letter -eq $rec) { 'option rec' } else { 'option' }
         [void]$cards.Append('<button type="button" class="').Append($cls).Append('" data-letter="').Append((ConvertTo-HtmlText $letter)).Append('">')
         [void]$cards.Append('<span class="letter">').Append((ConvertTo-HtmlText $letter)).Append('</span>')

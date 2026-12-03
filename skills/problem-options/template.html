@@ -778,7 +778,7 @@
         var picks = state[pi].picks;
         var at = picks.indexOf(letter);
         if (at >= 0) picks.splice(at, 1); else picks.push(letter);
-        picks.sort();
+        picks.sort(function (a, b) { return a.length - b.length || (a < b ? -1 : 1); }); // Z before AA
         state[pi].skip = false;
         refresh();
       });

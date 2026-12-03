@@ -5,7 +5,7 @@ description: Use when the user gives a list of problems, issues, findings, revie
 
 # Problem options — numbered problems, lettered solutions
 
-Turn a list of problems into one numbered list. Each problem gets two to four lettered solution options. The user answers with short codes (`1B, 2A, 3C`). Then the agent does the chosen options.
+Turn a list of problems into one numbered list. Each problem gets lettered solution options, as many as it needs. The user answers with short codes (`1B, 2A, 3C`). Then the agent does the chosen options.
 
 ## Step 1 — Read and research each problem
 
@@ -68,7 +68,7 @@ Files in this skill folder:
    python3 .claude/skills/problem-options/render.py .claude/problem-options-out/<short-name>.json
    ```
 
-   The script writes `<short-name>.html` next to the JSON and opens it in the default browser. Add `-NoOpen` (`--no-open` for `render.py`) to skip the browser, and `-Out <path>` (`--out <path>`) to choose the output path. On a machine with no desktop, `render.py` writes the file and says that no browser opened. The script stops with a list of errors when the JSON is wrong (no problems, fewer than 2 or more than 4 options, a `recommended` letter that does not exist, an `id` with other characters, or a repeated `id`).
+   The script writes `<short-name>.html` next to the JSON and opens it in the default browser. Add `-NoOpen` (`--no-open` for `render.py`) to skip the browser, and `-Out <path>` (`--out <path>`) to choose the output path. On a machine with no desktop, `render.py` writes the file and says that no browser opened. The script stops with a list of errors when the JSON is wrong (no problems, a problem with no options, a `recommended` letter that does not exist, an `id` with other characters, or a repeated `id`).
 3. Send the HTML file to the user with `SendUserFile` (`display: "render"`), so the user can see it on another device too.
 4. In chat, write only: the path of the HTML file as a markdown link, the number of problems, and the line `Reply with codes, for example: 1B, 2A, 3C. "rec" takes every recommended option.` Do not repeat the list as text.
 
@@ -77,7 +77,7 @@ Rules for the content:
 - Problems are numbered by their order in the array. Keep one problem per entry. Never nest problems.
 - Give each problem a short, stable `id`: 2 to 4 words in kebab case that name the problem, for example `invoice-paging`. Use letters, digits, `.`, `_` and `-` only, 60 characters at most, and each `id` once. Keep the same `id` when you render a changed version of the same list. The page shows the `id` on the card, and the reply names it. A problem with no `id` gets one made from its title.
 - The page id (top-level `id`, optional) is the key for saved choices. With no `id`, the render script makes one from the title and the problem ids.
-- Give each problem two to four options. Letters are `A`, `B`, `C`, `D` by order; leave `letter` out.
+- Give each problem as many options as it has real solutions. There is no limit. Do not drop a real option to keep the list short, and do not invent one to make it longer. Letters are `A`, `B`, `C` by order, then `AA`, `AB` after `Z`; leave `letter` out.
 - Start each `action` with a verb: "Add a null check in `GetInvoiceTotal`", not "Null check". Text in backticks shows as code.
 - Keep each `tradeoff` to a few words.
 - Every card has an "Other, or a note" box under its options. The user types an own option there, or a note on the option they chose. Do not add an "Other" option to the JSON.

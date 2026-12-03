@@ -26,8 +26,9 @@ TRICKY = {
          "recommended": "b"},
         {"title": "A very long problem title that gets cut", "id": "Own.Id_1",
          "options": [{"action": "One"}, {"action": "Two"}, {"action": "Three"}]},
-        {"title": "A very long problem title that gets cut",
-         "options": [{"action": "One"}, {"action": "Two"}]},
+        {"title": "A very long problem title that gets cut", "options": [{"action": "Only one"}]},
+        {"title": "Many options", "recommended": "AB",
+         "options": [{"action": f"Option {i}"} for i in range(1, 705)]},
     ],
 }
 
@@ -60,17 +61,21 @@ class RenderTests(unittest.TestCase):
         result = self.run_py(self.write(TRICKY), out)
         self.assertEqual(result.returncode, 0, result.stderr)
         page, data = split_page(out)
-        self.assertEqual(page.count('<section class="problem"'), 3)
+        self.assertEqual(page.count('<section class="problem"'), 4)
+        letters = re.findall(r'data-letter="([A-Z]+)"', page)[-704:]
+        self.assertEqual((letters[0], letters[25], letters[26], letters[701], letters[702]),
+                         ("A", "Z", "AA", "ZZ", "AAA"))
+        self.assertEqual(len(set(letters)), 704)
         self.assertEqual(data["problems"][0]["options"][0]["action"], "Do `x` </script><!-- y")
         self.assertTrue(data["problems"][0]["images"][0]["src"].startswith("data:image/svg+xml;base64,"))
         ids = [p["id"] for p in data["problems"]]
-        self.assertEqual(len(set(ids)), 3)
+        self.assertEqual(len(set(ids)), 4)
 
     def test_bad_files_fail(self):
         two = [{"action": "a"}, {"action": "b"}]
         cases = {
             "missing or empty": {"problems": []},
-            "needs 2 to 4 options": {"problems": [{"title": "t", "options": two[:1]}]},
+            "\"options\" is missing": {"problems": [{"title": "t", "options": []}]},
             "recommended": {"problems": [{"title": "t", "options": two, "recommended": "D"}]},
             "already used": {"problems": [{"id": "x", "title": "t", "options": two},
                                           {"id": "X", "title": "t", "options": two}]},
