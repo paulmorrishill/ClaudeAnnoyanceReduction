@@ -20,6 +20,7 @@ Three kinds of thing live here:
 | [working-discipline.md](claude-md/working-discipline.md) | Invented time estimates, mid-task stops, schema hacks around migration errors, "✅ passing" over a red build. |
 | [background-task-monitoring.md](claude-md/background-task-monitoring.md) | Waiting forever on a background job whose completion notification never arrived. |
 | [conversation-tags.md](claude-md/conversation-tags.md) | Not knowing which conversation waits on you, or how a task ended. The agent sets a 🟡 waiting, 🟢 done or 🔴 failed badge on the conversation title. Needs the `conversation-tags` plugin. |
+| [chime.md](claude-md/chime.md) | Missing that a chat waits for you while you work in another window. The agent calls `notify_waiting` when a turn ends with a question for you. Needs the `chime` plugin. |
 
 ### Install
 
@@ -61,6 +62,7 @@ Install from this repository's marketplace:
 | Plugin | What it removes |
 |---|---|
 | [conversation-tags](plugins/conversation-tags/) | Losing track of which conversation waits on you. `/tag waiting` (or any emoji) puts a 🟡 badge on the conversation title in the desktop sidebar; `/tags` lists every tagged conversation. Claude can set and clear the tag itself through `set_tag` / `clear_tag`, for example when it leaves a draft for you to approve. |
+| [chime](plugins/chime/) | Missing that a chat waits for you. One daemon for all chats queues the notices, waits until you are at the computer and the chime is not paused, then shows a desktop notification, plays a chime and speaks "<chat name> waiting", one notice at a time. Windows, macOS and Linux; Node.js 18 or later, no npm packages. A tray icon on Windows shows the count and pauses the chime; `/chime pause [minutes]`, `/chime resume` and `/chime status` work everywhere. |
 
 ---
 

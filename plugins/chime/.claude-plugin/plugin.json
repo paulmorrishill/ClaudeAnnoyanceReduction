@@ -1,0 +1,7 @@
+{
+  "name": "chime",
+  "version": "0.1.0",
+  "description": "Tells you that a chat waits for you: one daemon for all chats queues the notices, waits until you are at the computer and not paused, then plays a chime, shows a desktop notification and speaks the chat name.",
+  "author": { "name": "Paul Morris Hill" },
+  "license": "MIT"
+}
