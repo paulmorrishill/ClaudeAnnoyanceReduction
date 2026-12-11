@@ -1,12 +1,12 @@
 ---
 name: prompt-for-sensitive
-description: Use whenever you need a secret, credential, token, password, API key, connection string, PAT, certificate, or any sensitive value FROM THE HUMAN and you must NOT have that value pass through the chat/transcript. Pops a native desktop input window (Python/tkinter, no timeout) where the human types the value; the value is written ONLY to a disk path you choose and is never printed back to you, so you can then feed that file into a secret store, env var, `dotnet user-secrets`, config write, etc. without ever reading it. For long or multi-step jobs, `--encrypt` writes an AES-GCM vault instead and prints a PFS_TOKEN; scripts then use the value through `pfs.py exec` (env var or stdin, output masked). Triggers include "ask me for the secret securely", "prompt me for my API key", "I don't want to paste my password in chat", "get the credential from me without seeing it", "set this secret but ask me for the value", "/prompt-for-sensitive", or any time a task needs a real secret and typing it into the conversation would leak it.
+description: Use whenever you need a secret, credential, token, password, API key, connection string, PAT, certificate, or any sensitive value FROM THE HUMAN and you must NOT have that value pass through the chat/transcript. Pops a native desktop input window (Python/tkinter, no timeout) where the human types the value; the value is written ONLY to a disk path you choose and is never printed back to you, so you can then feed that file into a secret store, env var, `dotnet user-secrets`, config write, etc. without ever reading it. For several related values (username + password, client id + secret), repeat `--field NAME[:TYPE][=LABEL]` to get one window with one box per value, saved as one JSON object. For long or multi-step jobs, `--encrypt` writes an AES-GCM vault instead and prints a PFS_TOKEN; scripts then use the value through `pfs.py exec` (env var or stdin, output masked). Triggers include "ask me for the secret securely", "prompt me for my API key", "I don't want to paste my password in chat", "get the credential from me without seeing it", "set this secret but ask me for the value", "/prompt-for-sensitive", or any time a task needs a real secret and typing it into the conversation would leak it.
 ---
 
 # Prompt for sensitive input
 
 Job: get a secret from the human **without it ever entering your context**. A native
-window opens, the human types the value, it lands on disk at a path you pick. You get
+window opens, the human types the value, and the script writes it to disk at a path you pick. You get
 back only a "wrote N chars to <path>" confirmation — never the value itself. Then use
 the file for whatever needed the secret.
 
@@ -110,12 +110,52 @@ want no console window; plain `python` is fine.
 - `--newline` — append a trailing newline to the file. Off by default — most secrets must
   NOT have a trailing newline or they break (env vars, header values). Turn on only if the
   consumer expects one.
+- `--field NAME[:TYPE][=LABEL]` — repeatable. Asks for several values in one window. See
+  "Several values at once" below.
+
+### Several values at once (`--field`)
+
+When a task needs two or more related values (username + password, client id + client
+secret, host + user + password), use one window with one `--field` per value. The window
+shows one labelled box per field. `--out` gets ONE JSON object keyed by field name, in
+field order:
+
+```bash
+python "$SKILL/scripts/prompt_for_sensitive.py" \
+    --out "<scratchpad>/oauth.json" \
+    --title "OAuth client" \
+    --prompt "Enter the OAuth client for the staging tenant." \
+    --field "client_id:text=Client ID" \
+    --field "client_secret:password=Client secret" \
+    --field "private_key:multiline=Private key (PEM)"
+```
+
+The file then holds `{"client_id": "...", "client_secret": "...", "private_key": "..."}`.
+stdout says only `OK: wrote JSON object with 3 fields (client_id, client_secret, private_key), N chars to <path>`.
+
+- Field spec: `NAME[:TYPE][=LABEL]`. `NAME` is the JSON key (letters, digits, `_`, `.`,
+  `-`; not starting with a digit). `TYPE` is `password`, `text` or `multiline`; when left
+  out it is `--type` (default `password`). `LABEL` is the text above the box; when left out
+  it is `NAME`.
+- Every field must have a value unless you pass `--allow-empty`.
+- Enter in a single-line box moves to the next box, and submits from the last box.
+  Ctrl+Enter submits from any box.
+- Works with `--encrypt`: the vault holds the JSON text. `pfs.py exec` masks each field
+  value on its own as well as the whole object.
+- Read one field without printing it, inside the command that uses it:
+  - PowerShell: `$c = Get-Content "<path>" -Raw | ConvertFrom-Json; some-tool --secret $c.client_secret`
+  - bash: `some-tool --secret "$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['client_secret'],end='')" "<path>")"`
+- Do NOT ask the human to "put X on line 1 and Y on line 2" in one `multiline` box, and do
+  NOT open one window per value. Use `--field` for every multi-value request.
+- Exception: AWS console credentials stay ONE `multiline` paste of the PowerShell block (see
+  the worked example below). The console gives that block as one unit.
 
 ### Exit codes
 
 - `0` — value written to `--out`. Proceed.
 - `2` — human cancelled / closed the window. Nothing was written. Do not proceed. If no
   message came back (see below), ask what they want to do.
+- `3` — bad args or the file couldn't be written (also: tkinter unavailable). Report it.
 
 ### Message from the user
 
@@ -124,7 +164,6 @@ stdout carries an extra line `MESSAGE FROM USER: <text>` — on Save **and** on 
 Always check for it and act on it (e.g. "this is the staging key, not prod", "wrong
 account, use the other one", "I'll set this myself"). The box is not for secrets, so it's
 fine to read.
-- `3` — bad args or the file couldn't be written (also: tkinter unavailable). Report it.
 
 ## After it returns
 
@@ -139,8 +178,44 @@ The value is now at `--out`. Consume it **without printing it**. Good patterns:
 a log, or a PR — that defeats the entire purpose. If a downstream command fails, debug from
 the exit code and error text, not by dumping the secret.
 
+## Worked example — AWS credentials (the common case, get this shape right)
+
+"Prompt for sensitive for AWS creds" ALWAYS means: ask for the **PowerShell block the
+AWS console hands out**, saved as a `.ps1` the session dot-sources. It looks exactly like this:
+
+```powershell
+$Env:AWS_ACCESS_KEY_ID="..."
+$Env:AWS_SECRET_ACCESS_KEY="..."
+$Env:AWS_SESSION_TOKEN="..."
+```
+
+So:
+
+```bash
+python ".claude/skills/prompt-for-sensitive/scripts/prompt_for_sensitive.py" \
+    --out "<scratchpad>/aws-creds.ps1" \
+    --title "AWS session credentials" \
+    --prompt "Paste the PowerShell block from the AWS console (the three \$Env: lines)." \
+    --type multiline --newline
+```
+
+Then dot-source it **inside the same command** that makes the AWS call, so the values go
+shell→tool and never reach context:
+
+```powershell
+. "<scratchpad>/aws-creds.ps1"; aws ec2 describe-instances --region eu-west-2
+```
+
+**Do NOT** ask for an AWS CLI credentials-file block (`[profile]` / `aws_access_key_id = ...`),
+do NOT split the key and secret into separate prompts, and do NOT ask for any of it in chat.
+Those are the wrong shape and the user has to redo it.
+
+These are **temporary session credentials** and they expire. On `ExpiredToken` /
+`InvalidClientTokenId`, re-prompt for a fresh block rather than debugging permissions.
+Delete the `.ps1` when the task is done.
+
 ## Notes
 
 - Requires Python 3 with tkinter (bundled with standard Windows/macOS Python installs).
-- Single value per invocation. Need several secrets? Call it once per value with distinct
-  `--out` paths and clear `--prompt` text.
+- Several related values: one invocation with one `--field` per value (JSON output).
+  Unrelated secrets for different tools: one invocation each, with distinct `--out` paths.

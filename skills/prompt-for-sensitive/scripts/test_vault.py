@@ -259,14 +259,19 @@ class PromptEncryptTests(StoreCase):
                 for c in w.winfo_children():
                     yield from walk(c)
             widgets = list(walk(root))
-            entry = next(w for w in widgets if isinstance(w, (ttk.Entry, tk.Text)))
-            entry.insert("end" if isinstance(entry, tk.Text) else 0, typed)
+            entries = [w for w in widgets if hasattr(w, "_pfs_field")]
+            values = typed if isinstance(typed, list) else [typed]
+            self.assertEqual(len(entries), len(values))
+            for entry, value in zip(entries, values):
+                entry.insert("end" if isinstance(entry, tk.Text) else 0, value)
             next(w for w in widgets if isinstance(w, ttk.Button) and w.cget("text") == "Save").invoke()
 
         raw = io.BytesIO()
         out = io.TextIOWrapper(raw, encoding="utf-8")
         orig_argv, orig_loop = sys.argv, tk.Tk.mainloop
-        sys.argv = ["prompt", "--encrypt", "--out", self.enc, *extra]
+        enc_args = [] if "--plain" in extra else ["--encrypt"]
+        extra = [a for a in extra if a != "--plain"]
+        sys.argv = ["prompt", *enc_args, "--out", self.enc, *extra]
         tk.Tk.mainloop = fake_mainloop
         try:
             with contextlib.redirect_stdout(out):
@@ -285,6 +290,44 @@ class PromptEncryptTests(StoreCase):
         meta = vault.list_vaults()[0]
         self.assertEqual(meta["label"], "aws")
         self.assertAlmostEqual(meta["expires_at"] - meta["created"], 600, delta=1)
+
+    def test_multi_field_plain_writes_json_and_hides_values(self):
+        rc, out = self.run_prompt(["my-client", SECRET, "line1\nline2"], "--plain",
+                                  "--field", "client_id:text=Client ID",
+                                  "--field", "client_secret=Client secret",
+                                  "--field", "notes:multiline")
+        self.assertEqual(rc, 0)
+        self.assertIn("3 fields (client_id, client_secret, notes)", out)
+        self.assertNotIn(SECRET, out)
+        self.assertNotIn("my-client", out)
+        with open(self.enc, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"client_id": "my-client", "client_secret": SECRET,
+                                            "notes": "line1\nline2"})
+
+    def test_multi_field_encrypt_and_exec_masks_each_value(self):
+        rc, out = self.run_prompt(["user-abc", SECRET], "--field", "user:text", "--field", "key")
+        self.assertEqual(rc, 0)
+        token = next(l for l in out.splitlines() if l.startswith("PFS_TOKEN="))[len("PFS_TOKEN="):]
+        self.assertEqual(json.loads(vault.open_vault(self.enc, token)), {"user": "user-abc", "key": SECRET})
+        child = "import json,os; print(json.loads(os.environ['V'])['key'])"
+        r = subprocess.run([sys.executable, PFS, "exec", "--vault", self.enc, "--token", token,
+                            "--env", "V", "--", sys.executable, "-c", child],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "***")
+
+    def test_bad_field_specs_fail_before_window(self):
+        import prompt_for_sensitive as pfs_prompt
+        for specs in (["1bad"], ["a:secret"], ["a", "a:text"]):
+            argv = ["prompt", "--out", self.enc]
+            for s in specs:
+                argv += ["--field", s]
+            sys.argv, orig = argv, sys.argv
+            try:
+                self.assertEqual(pfs_prompt.main(), 3, specs)
+            finally:
+                sys.argv = orig
+        self.assertFalse(os.path.exists(self.enc))
 
     def test_bad_ttl_fails_before_window(self):
         sys.argv, orig = ["prompt", "--encrypt", "--ttl", "1w", "--out", self.enc], sys.argv

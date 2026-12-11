@@ -42,7 +42,17 @@ MIN_LINE_MASK_LEN = 8  # lines of a multi-line value
 def mask_patterns(secrets_):
     """Return the byte strings to mask, longest first."""
     pats = set()
+    expanded = []
     for s in secrets_:
+        expanded.append(s)
+        # A multi-field vault holds one JSON object: mask each string value on its own too.
+        try:
+            obj = json.loads(s) if s and s.lstrip().startswith("{") else None
+        except ValueError:
+            obj = None
+        if isinstance(obj, dict):
+            expanded.extend(v for v in obj.values() if isinstance(v, str))
+    for s in expanded:
         if not s:
             continue
         forms = {s, s.strip()}
