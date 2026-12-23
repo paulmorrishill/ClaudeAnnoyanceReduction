@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!--
+  Autonomous-mode handover artifact TEMPLATE.
+  Fill the {{PLACEHOLDERS}} and the repeatable blocks marked <!-- REPEAT:x --> ... <!-- /REPEAT:x -->.
+  Rules:
+    - Replace every {{TOKEN}}. If a section has no content, delete the whole <section> (don't leave empty placeholders).
+    - Repeatable blocks: duplicate the block between <!-- REPEAT:name --> and <!-- /REPEAT:name --> once per item, then delete the marker comments.
+    - Images MUST be embedded as base64 data-URIs (src="data:image/png;base64,...."), never disk paths — keeps the file portable for email/forwarding.
+    - Outcome banner: set class to outcome-done | outcome-partial | outcome-blocked on the .banner element, and set the emoji + text to match.
+    - The "Still failing / blocked" section is LAST on purpose. If empty, delete it. Never soften a failure.
+    - Delete this comment block in the final file.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomous run — {{JOB_TITLE}}</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #1a2129; --panel2: #222b35; --ink: #e6edf3; --muted: #9aa7b4;
+    --line: #2d3742; --green: #3fb950; --amber: #d29922; --red: #f85149; --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 22px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted);
+    margin: 30px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .banner { display: inline-block; padding: 8px 16px; border-radius: 8px; font-weight: 600;
+    font-size: 15px; margin: 8px 0 16px; }
+  .outcome-done    { background: rgba(63,185,80,.15);  color: var(--green); border: 1px solid var(--green); }
+  .outcome-partial { background: rgba(210,153,34,.15);  color: var(--amber); border: 1px solid var(--amber); }
+  .outcome-blocked { background: rgba(248,81,73,.15);   color: var(--red);   border: 1px solid var(--red); }
+  table.meta { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+  table.meta td { padding: 5px 10px; border: 1px solid var(--line); vertical-align: top; font-size: 13.5px; }
+  table.meta td.k { color: var(--muted); width: 200px; white-space: nowrap; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 5px 0; }
+  code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+  .verdict-pass { color: var(--green); font-weight: 600; }
+  .verdict-fail { color: var(--red); font-weight: 600; }
+  .fail-section { border: 1px solid var(--red); border-radius: 8px; padding: 4px 18px 14px; background: rgba(248,81,73,.06); }
+  .fail-section h2 { color: var(--red); border-bottom-color: rgba(248,81,73,.4); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  figure img { width: 100%; display: block; background: #fff; cursor: zoom-in; }
+  figcaption { padding: 8px 10px; font-size: 13px; }
+  figcaption .name { font-weight: 600; }
+  figcaption a { color: var(--accent); word-break: break-all; font-size: 12px; }
+  .note { color: var(--muted); font-style: italic; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>{{JOB_TITLE}}</h1>
+  <p class="sub">Autonomous run · {{RUN_TIMESTAMP}}</p>
+  <div class="banner outcome-{{OUTCOME_CLASS}}">{{OUTCOME_EMOJI}} {{OUTCOME_TEXT}}</div>
+
+  <h2>Run state</h2>
+  <table class="meta">
+    <tr><td class="k">Branch(es)</td><td>{{BRANCHES}}</td></tr>
+    <tr><td class="k">Working tree</td><td>{{WORKING_TREE}}</td></tr>
+    <tr><td class="k">PRs</td><td>{{PRS}}</td></tr>
+    <tr><td class="k">Deploys</td><td>{{DEPLOYS}}</td></tr>
+    <tr><td class="k">Production</td><td>untouched</td></tr>
+  </table>
+
+  <h2>✅ Fixed &amp; verified</h2>
+  <ul>
+    <!-- REPEAT:fixed -->
+    <li>{{FIXED_ITEM}} — <span class="note">{{FIXED_EVIDENCE}}</span></li>
+    <!-- /REPEAT:fixed -->
+  </ul>
+
+  <h2>Verification</h2>
+  <table class="meta">
+    <tr><td class="k">PR review (any code change)</td><td>{{PR_REVIEW_RESULT}}</td></tr>
+    <tr><td class="k">Post-test error-sink sweep</td><td>{{ERROR_SINK_SWEEP_RESULT}}</td></tr>
+    <tr><td class="k">Independent completion review</td><td><span class="verdict-{{REVIEW_VERDICT_CLASS}}">{{REVIEW_VERDICT}}</span> — {{REVIEW_REASON}}</td></tr>
+  </table>
+
+  <h2>Decisions I made without you</h2>
+  <ul>
+    <!-- REPEAT:decisions -->
+    <li>{{DECISION}}</li>
+    <!-- /REPEAT:decisions -->
+  </ul>
+
+  <h2>Next steps — your call</h2>
+  <ul>
+    <!-- REPEAT:nextsteps -->
+    <li>{{NEXT_STEP}}</li>
+    <!-- /REPEAT:nextsteps -->
+  </ul>
+
+  <h2>Screenshots — E2E QA captures</h2>
+  <div class="gallery">
+    <!-- REPEAT:e2eshot -->
+    <figure>
+      <img src="data:image/png;base64,{{E2E_IMG_BASE64}}" alt="{{E2E_NAME}}">
+      <figcaption>
+        <div class="name">{{E2E_NAME}}</div>
+        <a href="{{E2E_PAGE_URL}}">{{E2E_PAGE_URL}}</a>
+      </figcaption>
+    </figure>
+    <!-- /REPEAT:e2eshot -->
+  </div>
+
+  <h2>Screenshots — Manual / preview / local browser</h2>
+  <div class="gallery">
+    <!-- REPEAT:manualshot -->
+    <figure>
+      <img src="data:image/png;base64,{{MANUAL_IMG_BASE64}}" alt="{{MANUAL_CAPTION}}">
+      <figcaption><div class="name">{{MANUAL_CAPTION}}</div></figcaption>
+    </figure>
+    <!-- /REPEAT:manualshot -->
+  </div>
+  <!-- If no screenshots exist at all, delete both galleries above and uncomment the line below:
+  <p class="note">No screenshots captured — {{NO_SCREENSHOT_REASON}}.</p>
+  -->
+
+  <!-- DELETE this whole section if nothing is failing/blocked. Keep it LAST. -->
+  <section class="fail-section">
+    <h2>❌ Still failing / blocked</h2>
+    <ul>
+      <!-- REPEAT:failed -->
+      <li><strong>{{FAIL_ITEM}}</strong> — {{FAIL_STATUS}} — tried: {{FAIL_TRIED}} — needs: {{FAIL_NEEDS}}</li>
+      <!-- /REPEAT:failed -->
+    </ul>
+  </section>
+
+  <footer>Generated by the autonomous-mode skill. Production was never touched.</footer>
+</div>
+
+<script>
+  // Click any screenshot to open it full-size in a new tab (data-URI, self-contained).
+  document.querySelectorAll('figure img').forEach(function (img) {
+    img.addEventListener('click', function () {
+      var w = window.open('');
+      if (w) { w.document.write('<img src="' + img.src + '" style="max-width:100%">'); }
+    });
+  });
+</script>
+</body>
+</html>
